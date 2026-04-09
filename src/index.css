@@ -1,0 +1,62 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ── 2-Color Design System ─────────────────────────────────────
+   Slate  (#1e293b) — primary text, headings, borders, sidebar
+   Blue   (#2563eb) — accent, links, active states, badges
+   Everything else is derived from white + slate opacity tints
+   Font: Inter — used globally for all text
+   ─────────────────────────────────────────────────────────────── */
+
+@theme {
+  --color-background:          #ffffff;
+  --color-foreground:          #1e293b;
+
+  --color-card:                #ffffff;
+  --color-card-foreground:     #1e293b;
+
+  --color-primary:             #2563eb;
+  --color-primary-foreground:  #ffffff;
+
+  --color-secondary:           #f1f5f9;
+  --color-secondary-foreground:#1e293b;
+
+  --color-muted:               #f8fafc;
+  --color-muted-foreground:    #64748b;
+
+  --color-accent:              #2563eb;
+  --color-accent-foreground:   #ffffff;
+
+  --color-destructive:         #dc2626;
+  --color-destructive-foreground: #ffffff;
+
+  --color-border:              #e2e8f0;
+  --color-input:               #f1f5f9;
+  --color-ring:                #2563eb;
+
+  --color-sidebar-bg:          #f8fafc;
+  --color-sidebar-active:      #eff6ff;
+
+  --radius: 0.5rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-color: var(--color-border);
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  margin: 0;
+}
+
+/* Scrollbar — minimal */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
