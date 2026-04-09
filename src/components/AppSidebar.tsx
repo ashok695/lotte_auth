@@ -1,10 +1,6 @@
 import { useState } from "react";
 import {
-  LayoutDashboard,
   KeyRound,
-  Users,
-  BarChart3,
-  Settings,
   ChevronLeft,
   ChevronRight,
   ShieldCheck,

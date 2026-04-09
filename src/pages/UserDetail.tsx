@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type {
-  AuthObjectNode,
+  RoleAuthDetail,
   RoleBreakdown,
   TransactionCode,
 } from "@/data/userDetailData";
@@ -80,57 +80,33 @@ function InfoTooltip({
 /* ═══════════════════════════════════════════════════════════════════
    Auth Objects Tree
    ═══════════════════════════════════════════════════════════════════ */
-function AuthObjectsTree({ data }: { data: AuthObjectNode[] }) {
-  const [exp, setExp] = useState<Record<string, boolean>>({});
-  const toggle = (k: string) => setExp((p) => ({ ...p, [k]: !p[k] }));
-  return (
-    <table className="w-full text-[13px]">
-      <thead>
-        <tr className="border-b border-slate-200">
-          {["Auth Object", "Field", "Activity", "Description", "Values"].map((h) => (
-            <th key={h} className="px-4 py-2.5 text-left text-[10px] font-semibold text-slate-400 uppercase tracking-wider">{h}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {data.map((ao) => {
-          const open = exp[ao.authObj] ?? false;
-          return (
-            <Fragment key={ao.authObj}>
-              <tr onClick={() => toggle(ao.authObj)} className="border-b border-slate-100 hover:bg-slate-50/50 cursor-pointer transition-colors">
-                <td className="px-4 py-2.5">
-                  <div className="flex items-center gap-1.5">
-                    {open ? <ChevronDown size={13} className="text-primary" /> : <ChevronRight size={13} className="text-slate-400" />}
-                    <span className="font-mono text-xs text-primary font-medium">{ao.authObj}</span>
-                  </div>
-                </td>
-                <td className="px-4 py-2.5 font-mono text-xs text-slate-500">{ao.field}</td>
-                <td className="px-4 py-2.5 text-xs text-slate-400">{ao.activities.length} activities</td>
-                <td /><td />
-              </tr>
-              {open && ao.activities.map((a, i) => (
-                <tr key={`${ao.authObj}-${i}`} className="border-b border-slate-50 bg-slate-50/40">
-                  <td className="pl-10 px-4 py-2" /><td />
-                  <td className="px-4 py-2 font-mono text-xs text-slate-600">{a.activity}</td>
-                  <td className="px-4 py-2 text-xs text-slate-500">{a.description}</td>
-                  <td className="px-4 py-2 text-xs text-slate-500">{a.values}</td>
-                </tr>
-              ))}
-            </Fragment>
-          );
-        })}
-      </tbody>
-    </table>
-  );
-}
-
 type RoleBreakdownAuthLookup = Record<
   string,
-  {
+  Array<{
     fieldName: string;
+    description: string;
     value: string;
-  }
+  }>
 >;
+
+function getRoleAuthUsageMeta(authObject: RoleAuthDetail) {
+  return {
+    label: authObject.usedCount > 0 ? "Used" : "Not Used",
+    variant: authObject.usedCount > 0 ? ("success" as const) : ("destructive" as const),
+  };
+}
+
+function getRoleAuthRecommendation(authObject: RoleAuthDetail, license: string) {
+  if (authObject.usedCount === 0) {
+    return `Remove this auth object from the current ${license} assignment or move it to a tightly controlled exception role only when needed.`;
+  }
+
+  if (authObject.unusedCount > 0) {
+    return `Keep the used scope in the current ${license} role and split the unused activities into a separate review role for license rationalization.`;
+  }
+
+  return `No immediate change recommended. This auth object is consistently used under the current ${license} scope.`;
+}
 
 /* ═══════════════════════════════════════════════════════════════════
    Role Breakdown Tree
@@ -147,10 +123,20 @@ function RoleBreakdownTree({
   const [exp, setExp] = useState<Record<string, boolean>>({});
   const toggle = (k: string) => setExp((p) => ({ ...p, [k]: !p[k] }));
   return (
-    <table className="w-full text-[13px]">
+    <table className="w-full table-fixed text-[13px]">
+      <colgroup>
+        <col className="w-[14%]" />
+        <col className="w-[13%]" />
+        <col className="w-[13%]" />
+        <col className="w-[16%]" />
+        <col className="w-[10%]" />
+        <col className="w-[12%]" />
+        <col className="w-[11%]" />
+        <col className="w-[21%]" />
+      </colgroup>
       <thead>
         <tr className="border-b border-slate-200">
-          {["Role", "Auth Object", "Field Name", "Value", "Usage", "License", "Used", "Unused", "Activities"].map((h) => (
+          {["Role", "Auth Object", "Field Name", "Description", "Value", "Field Usage", "License Type", "Recommendations"].map((h) => (
             <th key={h} className="px-4 py-2.5 text-left text-[10px] font-semibold text-slate-400 uppercase tracking-wider">{h}</th>
           ))}
         </tr>
@@ -161,38 +147,54 @@ function RoleBreakdownTree({
           return (
             <Fragment key={role.roleName}>
               <tr onClick={() => toggle(role.roleName)} className="border-b border-slate-100 hover:bg-slate-50/50 cursor-pointer transition-colors">
-                <td className="px-4 py-2.5">
+                <td className="px-4 py-2.5 align-top">
                   <div className="flex items-center gap-1.5">
                     {open ? <ChevronDown size={13} className="text-primary" /> : <ChevronRight size={13} className="text-slate-400" />}
                     <span className="text-[13px] font-medium text-foreground">{role.roleName}</span>
                   </div>
                 </td>
-                <td className="px-4 py-2.5 text-xs text-slate-400">{role.authObjects.length} objects</td>
-                <td className="px-4 py-2.5 text-xs text-slate-300">-</td>
-                <td className="px-4 py-2.5 text-xs text-slate-300">-</td>
-                <td className="px-4 py-2.5 text-xs text-slate-300">-</td>
-                <td className="px-4 py-2.5 text-xs text-slate-300">-</td>
-                <td className="px-4 py-2.5 text-xs text-slate-300">-</td>
-                <td className="px-4 py-2.5 text-xs text-slate-300">-</td>
-                <td className="px-4 py-2.5 text-xs text-slate-300">-</td>
+                <td className="px-4 py-2.5 align-top text-xs text-slate-400">{role.authObjects.length} objects</td>
+                <td className="px-4 py-2.5 align-top text-xs text-slate-300">-</td>
+                <td className="px-4 py-2.5 align-top text-xs text-slate-300">-</td>
+                <td className="px-4 py-2.5 align-top text-xs text-slate-300">-</td>
+                <td className="px-4 py-2.5 align-top text-xs text-slate-300">-</td>
+                <td className="px-4 py-2.5 align-top text-xs text-slate-300">-</td>
+                <td className="px-4 py-2.5 align-top text-xs text-slate-300">-</td>
               </tr>
               {open && role.authObjects.map((ao, i) => {
-                const meta = authLookup[ao.authObj];
-                return (
-                <tr key={`${role.roleName}-${i}`} className="border-b border-slate-50 bg-slate-50/40">
-                  <td className="pl-10 px-4 py-2" />
-                  <td className="px-4 py-2 font-mono text-xs text-primary/70">{ao.authObj}</td>
-                  <td className="px-4 py-2 text-xs text-slate-600">{meta?.fieldName ?? "-"}</td>
-                  <td className="px-4 py-2 text-xs text-slate-600">{meta?.value ?? "-"}</td>
-                  <td className="px-4 py-2">
-                    <Badge variant={ao.usedCount > 0 ? "success" : "destructive"}>{ao.usedCount > 0 ? "Yes" : "No"}</Badge>
-                  </td>
-                  <td className="px-4 py-2 text-xs text-slate-600">{license}</td>
-                  <td className="px-4 py-2 text-xs font-medium text-emerald-600">{ao.usedCount}</td>
-                  <td className="px-4 py-2 text-xs font-medium text-red-500">{ao.unusedCount}</td>
-                  <td className="px-4 py-2 text-xs text-foreground">{ao.authActivities}</td>
-                </tr>
-              );
+                const fieldRows = authLookup[ao.authObj] ?? [
+                  { fieldName: "-", description: "-", value: "-" },
+                ];
+                const usageMeta = getRoleAuthUsageMeta(ao);
+                const recommendation = getRoleAuthRecommendation(ao, license);
+                return fieldRows.map((fieldRow, fieldIndex) => (
+                  <tr key={`${role.roleName}-${i}-${fieldIndex}`} className="border-b border-slate-50 bg-slate-50/40">
+                    {fieldIndex === 0 && <td rowSpan={fieldRows.length} className="pl-10 px-4 py-2 align-top" />}
+                    {fieldIndex === 0 && (
+                      <td rowSpan={fieldRows.length} className="px-4 py-2 align-top font-mono text-xs text-primary/70 break-words">
+                        {ao.authObj}
+                      </td>
+                    )}
+                    <td className="px-4 py-2 align-top text-xs text-slate-600 break-words">{fieldRow.fieldName}</td>
+                    <td className="px-4 py-2 align-top text-xs text-slate-600 whitespace-normal break-words">{fieldRow.description}</td>
+                    <td className="px-4 py-2 align-top text-xs text-slate-600 whitespace-normal break-words">{fieldRow.value}</td>
+                    {fieldIndex === 0 && (
+                      <td rowSpan={fieldRows.length} className="px-4 py-2 align-top">
+                        <Badge variant={usageMeta.variant}>{usageMeta.label}</Badge>
+                      </td>
+                    )}
+                    {fieldIndex === 0 && (
+                      <td rowSpan={fieldRows.length} className="px-4 py-2 align-top text-xs text-slate-600 break-words">
+                        {license}
+                      </td>
+                    )}
+                    {fieldIndex === 0 && (
+                      <td rowSpan={fieldRows.length} className="px-4 py-2 align-top text-xs text-slate-600 whitespace-normal break-words">
+                        {recommendation}
+                      </td>
+                    )}
+                  </tr>
+                ));
               })}
             </Fragment>
           );
@@ -262,11 +264,21 @@ export default function UserDetail() {
 
   const { userInfo: ui, authSummary: authSum, roleActivityOverview: raov, activityUsageRate: aur, assignedAuthObjects, roleBreakdown, topTransactions } = detail;
   const roleBreakdownAuthLookup = assignedAuthObjects.reduce<RoleBreakdownAuthLookup>((acc, authObject) => {
+    const descriptions = Array.from(new Set(authObject.activities.map((activity) => activity.description).filter(Boolean)));
+    const activityCodes = Array.from(new Set(authObject.activities.map((activity) => activity.activity).filter(Boolean)));
     const values = Array.from(new Set(authObject.activities.map((activity) => activity.values).filter(Boolean)));
-    acc[authObject.authObj] = {
-      fieldName: authObject.field,
-      value: values.join(", ") || "-",
-    };
+    acc[authObject.authObj] = [
+      {
+        fieldName: authObject.field,
+        description: descriptions.join(", ") || "-",
+        value: values.join(", ") || "-",
+      },
+      {
+        fieldName: "ACTVT",
+        description: descriptions.join(", ") || "Authorization activity",
+        value: activityCodes.join(", ") || "-",
+      },
+    ];
     return acc;
   }, {});
   const roleLicense = baseUser.licenseType ?? ui.inferredLicense;
@@ -278,7 +290,7 @@ export default function UserDetail() {
 
   return (
     <Tooltip.Provider delayDuration={120}>
-    <div className="flex flex-col h-full min-h-0 overflow-auto bg-white">
+      <div className="flex flex-col h-full min-h-0 overflow-auto bg-white">
       {/* ── Sticky Top Bar ────────────────────────────────────── */}
       <div className="flex items-center justify-between px-6 h-[52px] border-b border-slate-200 bg-white sticky top-0 z-10 shrink-0">
         <AppBreadcrumb crumbs={[{ label: "License Optimization", href: "/" }, { label: `${ui.firstName} ${ui.lastName}` }]} />
@@ -415,22 +427,10 @@ export default function UserDetail() {
         <div className="flex flex-col gap-5 px-6 pb-6">
 
           <div className="grid grid-cols-1 gap-5">
-            {/* Assigned Authorization Objects */}
-            <div className="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
-              <div className="px-5 pt-4 pb-3 border-b border-slate-100">
-                <h3 className="text-sm font-semibold text-foreground">Assigned Authorization Objects</h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">Activities aggregated per auth object</p>
-              </div>
-              <div className="overflow-x-auto">
-                <AuthObjectsTree data={assignedAuthObjects} />
-              </div>
-            </div>
-
-            {/* Role Authorization Breakdown */}
             <div className="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
               <div className="px-5 pt-4 pb-3 border-b border-slate-100">
                 <h3 className="text-sm font-semibold text-foreground">Role Authorization Breakdown</h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">Assigned roles with usage analysis</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">Merged view of auth objects, field values including ACTVT, usage, and license recommendations</p>
               </div>
               <div className="overflow-x-auto">
                 <RoleBreakdownTree data={roleBreakdown} authLookup={roleBreakdownAuthLookup} license={roleLicense} />
@@ -451,7 +451,7 @@ export default function UserDetail() {
 
         </div>
       </div>
-    </div>
+      </div>
     </Tooltip.Provider>
   );
 }
